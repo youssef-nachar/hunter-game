@@ -5,7 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport"
     content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>صيد في جبال الأرز</title>
+  <link rel="icon" href="data:,">
+<title>صيد في جبال الأرز</title>
   <meta name="claude:search"
     content="لعبة صيد ثلاثية الأبعاد في عالم مفتوح من الغابات والسهول والبحيرات. يصطاد اللاعب البط والطيور بأربع بواريد مع كلب صيد وسيارة وخيل. هبوط واقعي لأسراب البط، طيران وإصابات واقعية، طقس متغير ودورة نهار وليل. لعب جماعي يرى فيه الأصدقاء بعضهم ويسمعون طلقاتهم، ويعمل على الهاتف باللمس.">
   <style>
@@ -452,6 +453,24 @@
 #lbcd.on{display:flex}#lbcd .n{font-size:clamp(90px,26vw,200px);font-weight:bold;color:#f0b04a;text-shadow:0 0 40px #f0b04a88;animation:cn .8s ease-out}
 @keyframes cn{from{transform:scale(2.2);opacity:0}}#lbcd .t{font-size:18px;opacity:.85}
 @media(max-width:760px){.lbmain{grid-template-columns:1fr 1fr;min-height:0}.lbc{grid-column:1/3;grid-row:1;min-height:220px}.lbc svg{height:230px}.cta{width:100%}#lbgo{flex:1;min-width:0}}
+
+/* إصلاحات الهاتف */
+.lbmain{flex:1 0 auto}
+@media(pointer:coarse){
+ #lb>.lbbot{position:sticky;bottom:calc(-1*(env(safe-area-inset-bottom,0px) + 14px));z-index:5;margin:0 -16px calc(-1*(env(safe-area-inset-bottom,0px) + 14px));padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 8px);background:#07120cf2}
+ .lbbot .news{display:none}
+ .cta{width:100%}
+ #lbgo{flex:1;min-width:0;padding-top:8px!important;padding-bottom:8px!important}
+ #cab{border-width:5vh 3vw!important}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ .lbmain{grid-template-columns:1.2fr .8fr 1fr;min-height:0;align-items:start}
+ .lbc{grid-column:auto;grid-row:auto;min-height:0}
+ .lbc canvas{height:52vh!important}
+ #lbm{display:none}
+ #lbgo{font-size:20px!important}
+ #lbgo small{display:inline;margin-inline-start:10px}
+}
 </style>
 
 <style>
@@ -1379,10 +1398,12 @@ gl_FragColor=vec4(c,clamp(.72+F+smoothstep(.93,.62,rr)*.14,0.,1.));
 let resolveRoom;const roomP=new Promise(r=>resolveRoom=r),nick={name:''};
 window.claude={use:async n=>n==='room'?roomP:n==='user'?{me:async()=>nick}:null};
 const row=document.createElement('div');row.className='row';row.innerHTML='<input id="nk" placeholder="اسمك" maxlength="16"><input id="rc" placeholder="رمز الغرفة للعب مع أصدقاء" maxlength="12"><button id="inv" type="button">📤 دعوة صديق</button>';$('go').parentNode.before(row);
+// نحتفظ بمرجع للحقلين: اللوبي يُحذف من الصفحة قبل أن تبدأ الرحلة فعلياً
+const rcIn=row.querySelector('#rc'),nkIn=row.querySelector('#nk');
 row.querySelectorAll('input').forEach(i=>i.style.cssText='background:#0006;color:#f3efe2;border:1px solid #5d8c6b;border-radius:12px;padding:12px 14px;font-size:17px;font-family:inherit;width:min(260px,80vw)');
 const url=new URLSearchParams(location.search);$('rc').value=(url.get('room')||'').replace(/[^\w-]/g,'');try{$('nk').value=localStorage.getItem('cedarNick')||''}catch(e){}
 $('inv').onclick=()=>{if(!$('rc').value)$('rc').value=String(1000+Math.random()*9000|0);const link=location.origin+location.pathname+'?room='+$('rc').value;if(navigator.share)navigator.share({title:'صيد في جبال الأرز',text:'تعال نصطاد معاً! رمز الغرفة: '+$('rc').value,url:link}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>{$('inv').textContent='✓ نُسخ رابط الدعوة'})};
-const S=start;start=c=>{const code=($('rc').value||'').trim().replace(/[^\w-]/g,'');nick.name=($('nk').value||'').trim().slice(0,16)||'صياد';try{localStorage.setItem('cedarNick',nick.name)}catch(e){}S(c);if(!code||!window.Peer){resolveRoom(null);return}connect(code)};
+const S=start;start=c=>{const code=(rcIn.value||'').trim().replace(/[^\w-]/g,'');nick.name=(nkIn.value||'').trim().slice(0,16)||'صياد';try{localStorage.setItem('cedarNick',nick.name)}catch(e){}S(c);if(!code||!window.Peer){resolveRoom(null);return}connect(code)};
 function connect(code){const hid='cedarhunt-'+code,P={},H={},F=[],conns=new Set(),pres={};let me=null,isHost=false;
  const arr=()=>Object.keys(P).map(id=>({peer:id,isMe:id===me,sameTab:id===me,kind:'viewer',guest:false,by:null,presence:P[id]}));
  const fire=()=>F.forEach(f=>{try{f({peers:arr()})}catch(e){}});
