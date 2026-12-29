@@ -462,6 +462,7 @@
  .cta{width:100%}
  #lbgo{flex:1;min-width:0;padding-top:8px!important;padding-bottom:8px!important}
  #cab{border-width:5vh 3vw!important}
+ #cab>div{display:none}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
  .lbmain{grid-template-columns:1.2fr .8fr 1fr;min-height:0;align-items:start}
@@ -607,7 +608,8 @@
     }
     for (let j = 0; j < NG; j++)for (let i = 0; i < NG; i++) { const k = j * NG + i; HM[k] = rawH(i * 2 - HALF, j * 2 - HALF, RD[k]) }
     const hAt = (x, z) => { const u = clamp((x + HALF) / 2, 0, NG - 1.001), v = clamp((z + HALF) / 2, 0, NG - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * NG + i; return (HM[k] * (1 - a) + HM[k + 1] * a) * (1 - b) + (HM[k + NG] * (1 - a) + HM[k + NG + 1] * a) * b };
-    const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1; document.body.prepend(R.domElement);
+    const MOB = matchMedia('(pointer:coarse)').matches;
+    const R = new T.WebGLRenderer({ antialias: !MOB, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.75)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1; document.body.prepend(R.domElement);
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(75, 1, .05, 700); cam.rotation.order = 'YXZ'; scene.add(cam);
     scene.fog = new T.FogExp2(0x9ccdf0, .009);
     const hemi = new T.HemisphereLight(0xcfe4ff, 0x4a4a2c, .7), sun = new T.DirectionalLight(0xfff0d0, 1.2), moon = new T.DirectionalLight(0x8fa8ff, 0);
@@ -1310,8 +1312,8 @@ gl_FragColor=vec4(c,clamp(.72+F+smoothstep(.93,.62,rr)*.14,0.,1.));
     // علامات مسار الجبل اللبناني (أحمر وأبيض) على طريق غابة العذر
     { const stripe = [redM, whiteM, redM]; for (let i = 1; i <= 14; i++) { const u = i / 15, [x0, z0] = RN.qam, [x1, z1] = RN.ezer, x = x0 + (x1 - x0) * u + 5, z = z0 + (z1 - z0) * u + 2; if (roadAt(x, z) > 14 || roadAt(x, z) < 3.5 || solidAt(x, z, 1) || blocked(x, z)) continue; const g = site(x, z); put(g, box(.12, 1.5, .12), woodM, 0, .75, 0); stripe.forEach((m, k) => put(g, box(.14, .12, .14), m, 0, 1.25 - k * .14, 0)) } }
     // اللعب والتحكم
-    function setQuality(q) { qual = q; R.setPixelRatio(Math.min(devicePixelRatio, [1, 1.3, 1.7][q])); const n = [1024, 1536, 2048][q]; sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null } gUsed.forEach(m => { m.visible = false; gPool.push(m) }); gUsed.clear(); resize() }
-    const viewDist = () => [240, 300, 370][qual], grassDist = () => [50, 70, 95][qual];
+    function setQuality(q) { qual = q; R.setPixelRatio(Math.min(devicePixelRatio, (MOB ? [.85, 1, 1.2] : [1, 1.3, 1.7])[q])); const n = [1024, 1536, 2048][q]; sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null } gUsed.forEach(m => { m.visible = false; gPool.push(m) }); gUsed.clear(); resize() }
+    const viewDist = () => (MOB ? [180, 240, 300] : [240, 300, 370])[qual], grassDist = () => (MOB ? [28, 45, 65] : [50, 70, 95])[qual];
     function resize() { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); PU.h.value = innerHeight * R.getPixelRatio() } addEventListener('resize', resize);
     const lock = () => { try { const r = !touch && R.domElement.requestPointerLock && R.domElement.requestPointerLock(); r && r.catch && r.catch(() => { }) } catch (e) { } };
     function start(cont) { au(); const w = +$('wx').value; wxAuto = w < 0; wxT = rnd(120, 220); const w0 = w < 0 ? (Math.random() < .5 ? 0 : Math.random() * 4 | 0) : w; wx = { ...WX[w0] }; wxTo = WX[w0]; wind.base = wx.w * rnd(.7, 1.3); dur = +$('du').value || Infinity; setQuality(+$('ql').value); $('ov').style.display = 'none'; if (touch) $('tc').style.display = 'block'; run = true; last = performance.now(); lock(); if (cont === true) loadGame(); else { clearSave(); skip = DAY * .14 } startMission(); grassStream(grassDist(), 999); cull(viewDist()); say('الطقس: ' + wx.n); requestAnimationFrame(loop) }
@@ -1384,7 +1386,7 @@ gl_FragColor=vec4(c,clamp(.72+F+smoothstep(.93,.62,rr)*.14,0.,1.));
       lookX *= Math.exp(-dt * 9); lookY *= Math.exp(-dt * 9); reloadTick(dt); updGun(dt, t, moving, amp); cd -= dt; fT -= dt;
       extras(dt, t); const s = env(ph), roostMode = ph > .3 && s < .25; weather(dt, t, s); carLights(s); soundscape(dt, s); PU.lt.value = .18 + .82 * clamp(s * 3 + .15, 0, 1);
       birds.forEach(b => { const q = b.g.position, far = Math.hypot(q.x - pl.x, q.z - pl.z) > 320; if (!far || b.st === 'wait' || b.st === 'dead' || b.st === 'carried') updBird(b, dt, t, roostMode, s); b.g.visible = b.st !== 'wait' && Math.hypot(q.x - pl.x, q.z - pl.z) < (BT[b.t].mam ? 250 : 190) });
-      updPellets(dt); updDog(dt, t); updParts(dt); updCases(dt); grassStream(grassDist(), 5);
+      updPellets(dt); updDog(dt, t); updParts(dt); updCases(dt); grassStream(grassDist(), MOB ? 2 : 5);
       if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.opacity = 0 } if (hitT > 0) hitT -= dt; $('ch').classList.toggle('hit', hitT > 0); $('ch').style.display = drive.on || scoped || binoc ? 'none' : 'block';
       if ((hudT -= dt) <= 0) { hudT = .2; cull(viewDist()); checkMission(); checkVisits(); hud(s, ph); drawMM(); if (el > 8 && fpsA < 26 && qual > 0) { setQuality(qual - 1); fpsA = 45 } }
       R.render(scene, cam)
@@ -1558,7 +1560,7 @@ let fr=0,lp=0,acc=0,n=0,stam=1,tired=false,pantT=0,coldT=2;
 // دقة تتكيّف تلقائياً مع سرعة الجهاز + ظلال بنصف المعدل + حماية من الأخطاء
 const L=loop;loop=now=>{fr++;R.shadowMap.needsUpdate=fr%2===0||fr<3;
  if(run&&!paused){const d=lp?now-lp:0;lp=now;if(d>0&&d<250){acc+=d;n++}
-  if(acc>1500){const ms=acc/n,lo=mob?.55:.7,hi=Math.min(devicePixelRatio,mob?1.25:1.5);let p=R.getPixelRatio();acc=n=0;
+  if(acc>1500){const ms=acc/n,lo=mob?.55:.7,hi=Math.min(devicePixelRatio,mob?1:1.5);let p=R.getPixelRatio();acc=n=0;
    if(ms>24&&p>lo){p=Math.max(lo,p-(ms>40?.25:.12));R.setPixelRatio(p);R.setSize(innerWidth,innerHeight);PU.h.value=innerHeight*p}
    else if(ms<18.5&&p<hi-.01){p=Math.min(hi,p+.1);R.setPixelRatio(p);R.setSize(innerWidth,innerHeight);PU.h.value=innerHeight*p}}
   if(!drive.on&&hAt(pl.x,pl.z)>26&&(coldT-=d/1000*(tired?2:1))<=0){coldT=2.8;cam.localToWorld(V3.set(0,-.12,-.5));emit(V3,3,'smoke')}}else lp=0;
